@@ -1,0 +1,50 @@
+# ── SPA routing ───────────────────────────────────────────────
+# /work, /work/*, /soledesires and /attention/* exist only in the client-side router.
+# Real files and directories are served as-is, known routes get their
+# prerendered page, and anything else falls back to index.html for React
+# Router to resolve.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Prerendered pages: /work/mobile-ui is served from _pages/work/mobile-ui.html
+  # (see scripts/prerender.mjs), so bots that don't run JavaScript still get
+  # the real page.
+  RewriteCond %{DOCUMENT_ROOT}/_pages/$1.html -f
+  RewriteRule ^(.+?)/?$ /_pages/$1.html [L]
+
+  RewriteRule . /index.html [L]
+</IfModule>
+
+# ── MIME types ────────────────────────────────────────────────
+# Shared hosts often ship an Apache that does not know these, and
+# serves them as octet-stream, which stops video and WebP loading.
+<IfModule mod_mime.c>
+  AddType image/webp   .webp
+  AddType image/svg+xml .svg
+  AddType video/webm   .webm
+  AddType video/mp4    .mp4
+  AddType image/gif    .gif
+</IfModule>
+
+# ── Caching ───────────────────────────────────────────────────
+# Vite fingerprints filenames under /assets, so they never change.
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css                 "access plus 1 year"
+  ExpiresByType application/javascript   "access plus 1 year"
+  ExpiresByType image/webp               "access plus 1 week"
+  ExpiresByType video/mp4                "access plus 1 week"
+  ExpiresByType video/webm               "access plus 1 week"
+</IfModule>
+
+# index.html must never be cached, or visitors keep the old build.
+<IfModule mod_headers.c>
+  <FilesMatch "index\.html$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>
